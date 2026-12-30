@@ -1,0 +1,176 @@
+/* The clock and the scene controls share an inset regardless of the
+   terminal layout. Size them in viewport units rather than map rems. */
+#wallpaper{
+ --side:clamp(28px,5.3vw,164px);--edge:clamp(24px,5.7svh,94px);
+ --dial:min(33.5vw,61svh,780px);--signal:#ffef36;
+ position:fixed;inset:0;isolation:isolate;overflow:hidden;user-select:none;
+ font-family:"Segoe UI","Microsoft YaHei UI",sans-serif;font-variant-numeric:tabular-nums;
+ color:#fcfcf7;visibility:hidden;opacity:0;pointer-events:none;
+ transition:opacity .17s ease-in,visibility 0s .17s;
+}
+body.scenic #wallpaper{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .45s .24s var(--ease)}
+body.scenic .vista{translate:none!important}
+.wall-photo,.wall-shade{position:absolute;inset:0;pointer-events:none;z-index:-1}
+.wall-photo{background-color:#141719}
+.wall-scene{
+ position:absolute;inset:0;overflow:hidden;animation:wall-in .55s ease-out;
+ --focus:50%
+}
+.wall-landscape{position:absolute;inset:0}
+.wall-landscape img,.wall-landscape canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.wall-landscape img{object-fit:cover;object-position:var(--focus) center}
+.wall-landscape canvas{pointer-events:none}
+.wall-shade{
+ background:linear-gradient(90deg,rgba(7,14,17,.69),rgba(12,16,18,.41) 27%,transparent 59%),
+ linear-gradient(180deg,#07101269,transparent 23%,transparent 66%,#080f14ab);
+}
+@media(min-width:621px) and (min-height:551px){
+ #wallpaper[data-scene=orbit] .wall-shade{
+  background:radial-gradient(ellipse 34% 21% at 26% 44%,#040d1b99,transparent 100%),
+   linear-gradient(90deg,#050e1b99,transparent 54%),linear-gradient(0deg,#02071070,transparent 33%)
+ }
+ #wallpaper[data-scene=orbit] .wall-time{top:max(37%,calc(var(--edge) + 55px + var(--dial)*.31 + 40px))}
+}
+#wallpaper:is([data-scene=industry],[data-scene=outpost]) .wall-shade{
+ background:linear-gradient(90deg,#0a141ac9,#0a141a85 35%,transparent 68%),linear-gradient(#070c1485,transparent 36%,transparent 60%,#060a12bc)
+}
+.wall-logo,.wall-controls,.wall-time,.wall-weather,.wall-switch{position:absolute}
+.wall-logo,.wall-time,.wall-weather{left:var(--side)}
+.wall-controls,.wall-switch{right:var(--side)}
+.wall-logo{
+ top:var(--edge);width:clamp(142px,12vw,310px);aspect-ratio:5.14;
+ background:url(assets/official/wordmark.png) left center/contain no-repeat;
+ filter:drop-shadow(0 2px 5px #09111359)
+}
+.wall-controls,.scene-keys,.wall-switch,.wall-heading,.wall-day,.weather-location,#weather-now,.second-row{display:flex;align-items:center}
+.wall-controls{top:var(--edge);gap:12px;z-index:1}
+#wallpaper button{min-height:42px;transition:color .18s,background-color .18s,transform .16s}
+#wallpaper #restore,#wall-eye{
+ justify-content:center;border:1px solid #f7fbff63;background-color:#10161973;border-radius:3px;backdrop-filter:blur(8px)
+}
+#wallpaper #restore{position:static;padding:0 15px;font-size:14px;font-weight:500;letter-spacing:.07em}
+#restore kbd{font:600 13px/1.4 "Segoe UI",sans-serif;padding:0 6px;background:#f9faf2;color:#1b2021;box-shadow:0 2px 0 #fefefe45}
+#wall-eye{display:grid;place-items:center;width:42px}
+#wall-eye svg{width:21px;height:21px}
+#wallpaper:not(.clean) .eye-slash{display:none}
+#wallpaper :is(#restore,#wall-eye):hover{background-color:var(--signal);color:#161818;border-color:transparent}
+#wallpaper button:active{transform:scale(.96)}
+#wallpaper #restore:focus:not(:focus-visible){outline:0}
+#wallpaper #restore:focus-visible{outline:0;border-color:var(--signal)}
+.wall-time{
+ width:var(--dial);top:50%;transform:translateY(-50%);text-shadow:0 2px 7px #0006;
+ font-size:clamp(13px,1.03vw,24px)
+}
+.wall-heading{font:700 .83em/1.15 Arial,sans-serif;letter-spacing:.22em;gap:1em}
+.wall-heading i{width:1.85em;height:.84em;transform:skewX(-24deg);margin-left:.19em;background:repeating-linear-gradient(90deg,var(--signal) 0 23%,transparent 23% 38.5%)}
+.wall-heading span{height:1px;flex:1;background:linear-gradient(90deg,#f2f6f787,#f2f6f729)}
+.wall-heading b{font:500 1em/1.3 Consolas,monospace;letter-spacing:.05em}
+#wall-clock{display:block;margin:6.6% 0 4.8%;color:#fcfcf7}
+#wall-clock svg{width:100%;display:block;overflow:visible;filter:drop-shadow(0 .03em .39em #06141b30)}
+.wall-colon{color:var(--signal)}
+.second-row{gap:3%;filter:drop-shadow(0 1px 2px #0007)}
+.second-track{
+ flex:1;height:.65em;background:#ffffff69;mask-image:linear-gradient(90deg,#000 0 28%,transparent 28% 100%);
+ mask-size:calc(100% / 60) 100%;
+}
+#second-progress{display:block;height:100%;background:var(--signal);transform-origin:left}
+#wall-second{font:600 1.16em/1 Consolas,monospace;letter-spacing:.01em;color:var(--signal)}
+.wall-day{margin-top:4.5%;gap:1em;font-size:1.43em;line-height:1.2}
+#wall-date{font-family:"Segoe UI",Arial,sans-serif;font-weight:600;letter-spacing:.055em}
+.wall-day i{height:.74em;width:1px;transform:rotate(20deg);background:#f8f9f891}
+#wall-week{font-weight:500;letter-spacing:.19em;font-size:.82em}
+.wall-time .quick-search{margin-top:6.5%;width:max(100%,min(300px,88vw));--tone:var(--signal)}
+#wallpaper .quick-search button{min-height:0}
+.wall-weather,.wall-switch{bottom:var(--edge);text-shadow:0 2px 6px #0005}
+#weather-now{gap:.85em;text-align:left;font-size:clamp(14px,1.13vw,23px);text-shadow:inherit}
+#weather-art{width:2.65em;display:block;color:var(--signal)}
+#weather-art svg{width:100%;display:block}
+#weather-now[aria-busy=true] #weather-art{animation:weather-query 4s linear infinite}
+#weather-temp{font:500 2.85em/1 "Segoe UI",sans-serif;letter-spacing:-.055em}
+#weather-temp:empty{display:none}
+.weather-label{display:grid;gap:.15em}
+.weather-label strong{font-size:1.05em;letter-spacing:.05em;font-weight:600}
+.weather-location{font-size:.8em;gap:.35em;color:#f0f3f0}
+.weather-location [data-ico]{width:.95em;height:.95em}
+#weather-place{max-width:28vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#weather-source{position:absolute;top:calc(100% + 6px);left:0;font:500 clamp(10px,.71vw,15px)/1.24 "Segoe UI",sans-serif;color:#ffffffbd;letter-spacing:.035em}
+#weather-source:hover,#weather-now:hover{color:var(--signal)}
+.wall-switch{gap:clamp(14px,1.1vw,24px);--key:clamp(44px,3.55vw,76px)}
+.scene-meter{display:flex;gap:4px;transform:skewX(-21deg)}
+.scene-meter i{height:5px;width:6px;background:#ffffff82;transition:width .34s var(--ease),background-color .28s}
+.scene-meter .selected{width:20px;background:var(--signal);box-shadow:0 0 8px #ffed4033}
+.scene-keys{
+ gap:3px;padding:3px;border-radius:5px;transform:skewX(-11deg);margin-right:5px;
+ background:linear-gradient(170deg,#172021c9,#11171896);border:1px solid #effff84d;
+ box-shadow:0 4px 13px #0003,inset 0 1px 0 #ffffff25;backdrop-filter:blur(12px)
+}
+#wallpaper .scene-keys button{
+ position:relative;display:grid;place-items:center;width:calc(1.09 * var(--key));height:var(--key);
+ min-height:0;background:#f4fcff0d;outline:none;color:#fafcf8;
+ box-shadow:inset 0 0 0 1px #fff2;border-radius:2px;overflow:hidden
+}
+.scene-keys svg{width:52%;fill:currentColor;transform:skewX(11deg);transition:translate .3s var(--ease)}
+.scene-keys .echo{color:var(--signal);transition:color .16s}
+#wall-prev{--dir:-3px}
+#wall-next{--dir:3px}
+#wallpaper .scene-keys button:is(:hover,:focus-visible){background:var(--signal);color:#161b1b}
+.scene-keys button:is(:hover,:focus-visible) svg{translate:var(--dir) 0}
+.scene-keys button:is(:hover,:focus-visible) .echo{color:#1518187f}
+#wallpaper .scene-keys button:active{transform:scale(.9)}
+.scene-keys button:after{content:'';position:absolute;inset:0;transform:translateX(-110%);background:linear-gradient(100deg,transparent,#fff8,transparent)}
+.scene-keys button:hover:after{animation:wall-sweep .48s ease-out}
+@keyframes wall-sweep{to{transform:translateX(110%)}}
+#wallpaper :is(.wall-logo,.wall-time,.wall-weather,.wall-shade,.wall-switch,.wall-controls){transition:opacity .22s,visibility .22s}
+#wallpaper.clean :is(.wall-logo,.wall-time,.wall-weather,.wall-shade,.wall-switch){visibility:hidden;opacity:0;pointer-events:none}
+@media(hover:hover){
+ #wallpaper.clean .wall-controls:not(:hover,:focus-visible,:has(:focus-visible)){opacity:0}
+}
+body.scenic #wallpaper:not(.clean) .wall-time>*{animation:wall-arrive .53s var(--ease) .28s backwards}
+body.scenic #wallpaper:not(.clean) #wall-clock{animation-delay:.34s}
+body.scenic #wallpaper:not(.clean) .second-row{animation-delay:.42s}
+body.scenic #wallpaper:not(.clean) .wall-day{animation-delay:.48s}
+body.scenic #wallpaper:not(.clean) .quick-search{animation-delay:.52s}
+@keyframes wall-arrive{from{opacity:0;translate:0 14px}to{opacity:1;translate:0 0}}
+@keyframes wall-in{from{opacity:0;transform:scale(1.012)}to{opacity:1;transform:scale(1)}}
+@keyframes weather-query{to{transform:rotate(1turn)}}
+@media(max-aspect-ratio:6/5){
+ #wallpaper{--dial:min(50vw,50svh);--side:6vw}
+ .wall-time{top:44%}
+ .wall-scene{--focus:58%}
+ .wall-scene[data-view=orbit]{--focus:41%}
+ .wall-switch{--key:41px}
+ .wall-shade{background:linear-gradient(90deg,#091217a6,transparent 88%),linear-gradient(#07101286,transparent 28%,transparent 64%,#091017cf)}
+}
+@media(max-width:620px) and (orientation:portrait){
+ #wallpaper{--dial:min(79vw,49svh);--edge:max(27px,5.6svh)}
+ .wall-logo{width:31vw;top:calc(var(--edge) + 7px)}
+ .wall-controls{gap:8px}
+ #wallpaper #restore{font-size:13px;gap:7px;padding:0 9px}
+ #restore kbd{padding:0 4px}
+ .wall-time{top:auto;bottom:32%;transform:none}
+ body #wallpaper[data-scene] .wall-shade{background:linear-gradient(#070d16a3,transparent 29%,#0a141d83 48%,#081011d4 100%)}
+ .wall-scene[data-view=orbit]{--focus:48%}
+ .wall-weather{bottom:19%}
+ #weather-place{max-width:58vw}
+ .wall-switch{left:var(--side);justify-content:flex-end;border-top:1px solid #fff6;padding-top:2.2svh}
+}
+@media(max-height:550px){
+ #wallpaper{--edge:5svh;--side:4vw;--dial:min(42vw,58svh)}
+ .wall-logo{width:112px}
+ .wall-time{top:49%;bottom:auto;font-size:11px}
+ .wall-time .quick-search{--key-size:36px;margin-top:4%;font-size:14px}
+ .wall-heading{gap:.6em}
+ .wall-day{font-size:1.2em}
+ #weather-now{font-size:12px}
+ #weather-source{left:calc(100% + 10px);top:auto;bottom:0;white-space:nowrap}
+ .wall-switch{gap:12px;--key:36px}
+ #wall-eye,#wallpaper #restore{min-height:36px}
+ #wall-eye{width:36px}
+}
+@media(max-height:440px) and (orientation:landscape){
+ .wall-time .quick-search{position:absolute;top:50%;right:calc(var(--dial) + 2 * var(--side) - 100vw);width:min(45vw,400px);margin:0;transform:translateY(-50%)}
+}
+@media(max-width:359px){
+ .wall-logo{width:27vw}
+ #wallpaper #restore kbd{display:none}
+}

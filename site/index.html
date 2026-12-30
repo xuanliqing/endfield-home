@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#222426">
+<title>终末地 · 枢纽</title>
+<link rel="icon" href="assets/mark.svg">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="tools.css">
+<link rel="stylesheet" href="small.css">
+<link rel="stylesheet" href="terminal.css">
+<link rel="stylesheet" href="wallpaper.css">
+<script type="module" src="home.js"></script>
+</head>
+<body data-layout="terminal" class="scenic">
+<div class="vista" aria-hidden="true"></div>
+<div class="veil" aria-hidden="true"></div>
+<main id="screen" aria-label="终末地浏览器主页" inert>
+ <section id="console" aria-label="终端"></section>
+ <div class="topbar">
+  <nav class="primary" aria-label="系统">
+   <button data-go="settings" data-ico="settings" aria-label="个性设置" title="个性设置"></button>
+   <button data-go="add" data-ico="plus" aria-label="添加网站" title="添加网站"></button>
+   <button data-go="quickTask" data-ico="task" aria-label="快速添加待办" title="快速添加待办"></button>
+   <button data-go="clean" data-ico="camera" aria-label="纯壁纸" title="纯壁纸"></button>
+   <button data-go="help" data-ico="info" aria-label="操作指南" title="操作指南 · ?"></button>
+  </nav>
+  <button class="time-panel" data-go="calendar" aria-label="查看日历"><span data-ico="clock"></span><b id="clock"></b><i></i><span id="date"></span></button>
+  <button class="profile" data-go="profile" aria-label="编辑头像和称呼">
+   <span class="identity"><strong id="operator">管理员</strong><span><em>ENDMIN</em><small id="day-name"></small></span><i><b id="day-progress"></b></i></span>
+   <span class="avatar"></span><span class="menu-dots">···</span>
+  </button>
+ </div>
+ <div class="instrument">
+  <div class="halo" aria-hidden="true"></div>
+  <div id="assembly">
+   <svg viewBox="-330 -330 660 660" class="bezel" aria-hidden="true" fill="none">
+    <circle r="317" stroke="#fff" opacity=".17" stroke-dasharray="1 7"/>
+    <circle r="292" stroke="#fff" opacity=".32" stroke-width="1.4"/>
+    <circle r="272" stroke="#fff" stroke-width="3" stroke-opacity=".28"/>
+    <circle r="267" stroke="#17191b" stroke-width="7"/>
+    <g id="ticks"></g>
+    <circle r="171" stroke="#171819" stroke-width="7"/>
+    <circle r="166" stroke="#fff" stroke-opacity=".72" stroke-width="1.6"/>
+   </svg>
+   <div class="wheel" id="wheel"></div>
+   <section class="map-core" aria-label="圆形地图">
+    <canvas id="terrain" width="960" height="960" aria-label="地图，可用方向键平移、加减号缩放" tabindex="0"></canvas>
+    <div class="map-light"></div><div class="range-ring"></div>
+    <div id="pointer" aria-hidden="true"><span class="beam"></span><span class="ping"></span><span class="arrowhead"></span></div>
+    <span class="north">N</span>
+    <span id="scale"></span>
+    <button id="map-status" hidden></button>
+   </section>
+   <button data-go="map" class="map-title" aria-label="更改位置与地图设置" title="切换城市、自动定位与地图设置"><span data-ico="pin"></span><strong id="zone">上海 · 外滩</strong><span class="chev">›</span></button>
+   <div class="map-keys">
+    <button id="zoom-out" data-ico="minus" title="缩小" aria-label="缩小地图"></button>
+    <button id="recenter" data-go="locate" data-ico="target" title="定位到当前位置" aria-label="定位到当前位置"></button>
+    <button id="zoom-in" data-ico="plus" title="放大" aria-label="放大地图"></button>
+   </div>
+  </div>
+  <div id="banners"></div>
+  <div id="rail"></div>
+ </div>
+ <section class="search" aria-label="网页搜索" hidden>
+  <form id="query-form" role="search">
+   <button type="button" id="engine" aria-haspopup="true" aria-expanded="false" title="切换搜索引擎"></button>
+   <input id="query" type="text" inputmode="search" spellcheck="false" autocomplete="off" maxlength="2000" aria-label="搜索或输入网址" placeholder="搜索或输入网址">
+   <kbd>/</kbd><button type="submit" data-ico="search" title="搜索" aria-label="搜索"></button>
+  </form>
+  <div id="engines" hidden></div>
+ </section>
+ <div class="bottom">
+  <button class="wordmark" data-go="layout" aria-label="切换界面" title="切换界面"></button>
+  <nav class="utilities" aria-label="常用工具">
+   <button data-go="search"><span data-ico="search"></span><b>搜索</b></button>
+   <button data-go="timer"><span data-ico="timer"></span><b id="timer-text">专注</b></button>
+   <button data-go="history"><span data-ico="history"></span><b>记录</b></button>
+   <button data-go="reading"><span data-ico="reading"></span><b>稍后阅读</b></button>
+   <button data-go="sound" aria-label="切换音效" aria-pressed="false"><span id="volume" data-ico="muted"></span><b>音效</b></button>
+  </nav>
+  <button class="escape" data-go="scenery" aria-label="收起菜单"><span data-ico="power"></span><kbd>Esc</kbd></button>
+ </div>
+ <div class="credit"><a href="https://openfreemap.org/" target="_blank" rel="noreferrer">OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">© OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a></div>
+</main>
+<section id="wallpaper" aria-label="风景时钟">
+ <div class="wall-photo" aria-hidden="true"></div>
+ <div class="wall-shade" aria-hidden="true"></div>
+ <div class="wall-logo" role="img" aria-label="明日方舟 终末地"></div>
+ <div class="wall-controls">
+  <button id="wall-eye" title="隐藏信息" aria-label="隐藏信息" aria-pressed="false">
+   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12Q12-3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.6"/><path class="eye-slash" d="M3 3l18 18"/></svg>
+  </button>
+  <button id="restore"><kbd>Esc</kbd>打开菜单</button>
+ </div>
+ <div class="wall-time">
+  <div class="wall-heading"><i></i>LOCAL TIME<span></span><b id="wall-zone"></b></div>
+  <time id="wall-clock">
+   <svg viewBox="0 0 307 100" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="14" stroke-linejoin="bevel">
+    <path/><path transform="translate(72)"/>
+    <g class="wall-colon" fill="currentColor" stroke="none"><path d="M146 25h15v15h-15zM146 61h15v15h-15z"/></g>
+    <path transform="translate(171)"/><path transform="translate(243)"/>
+   </svg>
+  </time>
+  <div class="second-row" aria-hidden="true"><div class="second-track"><i id="second-progress"></i></div><span id="wall-second"></span></div>
+  <div class="wall-day"><time id="wall-date"></time><i></i><span id="wall-week"></span></div>
+  <form class="quick-search" role="search" aria-label="快捷搜索">
+   <label class="quick-engine"><select aria-label="搜索引擎" title="切换搜索引擎"></select></label>
+   <input type="text" inputmode="search" enterkeyhint="search" spellcheck="false" autocomplete="off" maxlength="2000" aria-label="搜索或输入网址" placeholder="搜索或输入网址" aria-keyshortcuts="/">
+   <button type="submit" data-ico="search" title="搜索" aria-label="搜索"></button>
+  </form>
+ </div>
+ <div class="wall-weather">
+  <button id="weather-now" title="刷新天气">
+   <span id="weather-art" aria-hidden="true"></span>
+   <span id="weather-temp"></span>
+   <span class="weather-label"><strong id="weather-text"></strong><span class="weather-location"><span data-ico="pin"></span><span id="weather-place"></span></span></span>
+  </button>
+  <a id="weather-source" href="https://open-meteo.com/" rel="noreferrer" target="_blank">Open-Meteo ↗</a>
+ </div>
+ <div class="wall-switch">
+  <span class="scene-meter" role="img" aria-label="当前壁纸" aria-live="polite"><i></i><i></i><i></i><i></i></span>
+  <div class="scene-keys">
+   <button id="wall-prev" aria-label="上一张壁纸" title="上一张壁纸　←">
+    <svg viewBox="0 0 32 28" aria-hidden="true"><path d="M18 3h-6L2 14l10 11h6L8 14Z"/><path class="echo" d="M28 3h-3L15 14l10 11h3L18 14Z"/></svg>
+   </button>
+   <button id="wall-next" aria-label="下一张壁纸" title="下一张壁纸　→">
+    <svg viewBox="0 0 32 28" aria-hidden="true"><path d="M14 3h6l10 11-10 11h-6l10-11Z"/><path class="echo" d="M4 3h3l10 11L7 25H4l10-11Z"/></svg>
+   </button>
+  </div>
+ </div>
+</section>
+<dialog id="panel" aria-labelledby="panel-title">
+ <div class="panel-head"><div><small id="section"></small><h1 id="panel-title"></h1></div>
+ <button data-go="close" data-ico="clear" aria-label="关闭面板"></button></div>
+ <div id="content"></div>
+</dialog>
+<div id="message" role="status"></div>
+</body>
+</html>

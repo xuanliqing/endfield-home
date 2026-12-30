@@ -1,0 +1,31 @@
+本地非官方浏览器主页。图片均取自《明日方舟：终末地》公开宣传页面，版权归原权利人所有。此清单仅用于记录图片来源，未取得公开再分发授权。
+
+嘉年华系列壁纸  https://3g.sina.com.cn/news/detail/5326031814394392.html
+festival-f.jpg  https://wx3.sinaimg.cn/large/008sc3mJgy1ifjvyz7sqfj30wi1ycwyb.jpg
+festival-m.jpg  https://wx2.sinaimg.cn/large/008sc3mJgy1ifjvyz9d9rj30wi1ycwyn.jpg
+
+游戏主视觉  https://store.steampowered.com/app/4732690/Arknights_Endfield/
+干员群像  https://endfield.hypergryph.com/landing/ua/R5KZ7A3Q?sub_channel=1
+鹰角网络游戏介绍  https://blog.playstation.com/2026/01/16/arknights-endfield-hits-ps5-on-january-22-new-action-rpg-gameplay-details-revealed/
+frontier.jpg  https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/4732690/d3d583f53a49ae632f69bdd408a909dd7dd1f917/page_bg_raw.jpg
+operators.jpg  https://web.hycdn.cn/endfield/landing/ua/R5KZ7A3Q/assets/imgs/kv-obt-pc.1d54f2.jpg
+industry.jpg  https://live.staticflickr.com/65535/55032534901_9f3627b737_h.jpg
+wuling.jpg  https://live.staticflickr.com/65535/55032715268_931b14c6c6_h.jpg
+
+风景时钟单独载入高清图片。上面的两张小图仅用于主菜单轮播。
+industry-4k.jpg  https://image.api.playstation.com/vulcan/ap/rnd/202509/1910/45c4362f0fada1677171b4a3540579d2c8405a7021c66fcf.jpg
+wuling-qhd.jpg  https://blog.ja.playstation.com/uploads/sites/7/2026/01/8ab4f28f8bf8868c3f751c9759f8a4a6ea788961.jpg
+武陵取自 PlayStation 日本官网 https://blog.ja.playstation.com/2026/01/16/20260116-arknights/ 的下载原图（1920×1080），用 Lanczos3 重采样到 2560×1440，不是原生 2K。工业、前哨站及近地轨道均使用原生 3840×2160 文件。
+
+官网  https://endfield.hypergryph.com/
+干员  https://endfield.hypergryph.com/operator
+游戏宣传图  https://www.playstation.com/en-us/games/arknights-endfield/
+
+outpost.jpg  https://image.api.playstation.com/vulcan/ap/rnd/202509/1910/ab10ba90e503cdf9583edae5ec93519351b01ccdb1820cab.jpg
+orbit.jpg  https://image.api.playstation.com/vulcan/ap/rnd/202509/1910/51cf47663c1fc1cbe6fd923f6db8b50202707f2ea9204379.jpg
+wordmark.png  https://image.api.playstation.com/vulcan/ap/rnd/202509/1910/76f26821bee7ef9900b61c353c62c78dbff9ecf658f65a32.png
+admin.png  https://web.hycdn.cn/endfield/official-v4/_next/static/media/endministrator1.c391b13d.png
+perlica.png  https://web.hycdn.cn/endfield/official-v4/_next/static/media/prelica.d0bbdb53.png
+chen.png  https://web.hycdn.cn/endfield/official-v4/_next/static/media/chen.b0afd1ba.png
+laevatain.png  https://web.hycdn.cn/endfield/official-v4/_next/static/media/laevatain.edd103d4.png
+yvonne.png  https://web.hycdn.cn/endfield/official-v4/_next/static/media/yvonne.9695c304.png
