@@ -8,9 +8,11 @@
 
 ## 安装
 
-1. 安装 [Node.js](https://nodejs.org/)，下载并解压本仓库的源码。
-2. 在项目根目录运行 `npm run build`。
-3. 打开 `chrome://extensions/`，开启「开发者模式」，点击「加载已解压的扩展程序」，选择 `build/extension` 文件夹。
+1. [下载 v1.0.0 扩展包](https://github.com/xuanliqing/endfield-home/releases/download/v1.0.0/endfield-home-v1.0.0.zip)，解压到一个固定文件夹。
+2. 打开 `chrome://extensions/`，开启「开发者模式」。
+3. 点击「加载已解压的扩展程序」，选择解压后包含 `manifest.json` 的文件夹。
+
+如果想自己打包，安装 [Node.js](https://nodejs.org/) 后，在源码根目录运行 `npm run build`，再加载 `build/extension` 文件夹。
 
 ## 使用
 
