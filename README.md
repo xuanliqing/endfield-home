@@ -2,6 +2,10 @@
 
 一款以《明日方舟：终末地》为主题的非官方 Chrome 新标签页扩展。打开新标签页就能看时间、天气和动态壁纸，按 `Esc` 切到地图，查看收藏、待办、便签和稍后阅读。
 
+![壁纸页，武陵山水背景下的时钟、天气和搜索框](docs/screenshots/wallpaper.jpg)
+
+![地图页，上海外滩地图和两侧的常用工具与网站](docs/screenshots/map.jpg)
+
 ## 安装
 
 1. 安装 [Node.js](https://nodejs.org/)，下载并解压本仓库的源码。
