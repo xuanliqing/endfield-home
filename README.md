@@ -8,11 +8,13 @@
 
 ## 安装
 
-1. [下载 v1.0.0 扩展包](https://github.com/xuanliqing/endfield-home/releases/download/v1.0.0/endfield-home-v1.0.0.zip)，解压到一个固定文件夹。
+1. [下载 v1.1.0 扩展包](https://github.com/xuanliqing/endfield-home/releases/download/v1.1.0/endfield-home-v1.1.0.zip)，解压到一个固定文件夹。
 2. 打开 `chrome://extensions/`，开启「开发者模式」。
 3. 点击「加载已解压的扩展程序」，选择解压后包含 `manifest.json` 的文件夹。
 
-想试用图中的立体地图，请[下载最新源码](https://github.com/xuanliqing/endfield-home/archive/refs/heads/main.zip)并解压。安装 [Node.js](https://nodejs.org/) 后，在源码根目录运行 `npm run build`，再加载 `build/extension` 文件夹。
+从旧版升级时，把新版文件解压到原扩展目录，覆盖同名文件，再到 `chrome://extensions/` 点击扩展卡片上的「重新加载」。
+
+想自己打包，可以[下载源码](https://github.com/xuanliqing/endfield-home/archive/refs/heads/main.zip)并解压。安装 [Node.js](https://nodejs.org/) 后，在源码根目录运行 `npm run build`，再加载 `build/extension` 文件夹。
 
 ## 使用
 
