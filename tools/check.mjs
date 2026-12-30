@@ -3,6 +3,7 @@ import {readFile,readdir} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import {coords,world,radar,decode} from '../site/map.js';
+import {buildingParts,projectBuildings,elevation} from '../site/relief.js';
 import {locateOnce} from '../site/location.js';
 import {weatherRegion,conditionsAt} from '../site/wallpaper.js';
 import {icon,keyIcon} from '../site/icons.js';
@@ -31,7 +32,16 @@ console.log('Pointer normalization, limits, frame-rate independence and idle ret
 globalThis.matchMedia=()=>({matches:false});
 const {defaults,validate,webURL,pathFor,glyphs,engines,syncSpaces,timerAction,switchTimer}=await import('../site/model.js');
 const {launchGroup}=await import('../site/organizer.js');
-const {siteOrder}=await import('../site/terminal.js');
+const {siteOrder,bankPoint}=await import('../site/terminal.js');
+for(let slot=-1;slot<=5;slot++){
+ const a=bankPoint(slot,0),b=bankPoint(slot,1);
+ assert(a.every(Number.isFinite)&&b.every(Number.isFinite));
+ assert(a[0]+a[2]<b[0]&&b[0]+b[2]<100);
+ for(const col of [0,1]){
+  const [,top,,height]=bankPoint(slot,col);
+  assert(top+height<bankPoint(slot+1,col)[1]);
+ }
+}
 assert.deepEqual(siteOrder('terminal',12),[4,0,1,2,3,6,5,8,7,9,10,11]);
 assert.deepEqual(siteOrder('ring',12),Array.from({length:12},(_,i)=>i));
 for(const f of await readdir('site')){
@@ -163,16 +173,42 @@ for(const p of [test,{lat:-30,lon:-177},{lat:31.2393,lon:121.4855},{lat:0,lon:0}
 }
 console.log('One-shot location and errors (simulated), coordinate projection OK');
 globalThis.DOMMatrix=class{constructor(m){assert.equal(m.length,6)}};
-globalThis.Path2D=class{lines=0;addPath(path){assert(path instanceof Path2D);this.lines+=path.lines}moveTo(){}lineTo(){this.lines++}closePath(){}};
+globalThis.Path2D=class{lines=0;addPath(path){assert(path instanceof Path2D);this.lines+=path.lines}rect(){}moveTo(){}lineTo(){this.lines++}closePath(){}};
 const folder='site/assets/bund/';
 const names=await readdir(folder);
 assert.equal(names.length,4);
+const districtHeights=new Set();
 for(const f of names){
- const {shapes,labels}=decode(await readFile(folder+f));
+ const {shapes,labels,buildings}=decode(await readFile(folder+f));
  assert(shapes.building.lines>100&&shapes.water.lines>0&&shapes.coast.lines>0&&shapes[3].lines>0&&labels.length>0);
+ assert(buildings.length>100);
+ for(const b of buildings){
+  assert(Number.isFinite(b.top)&&b.top>b.base&&b.base>=0);
+  districtHeights.add(b.top);
+ }
 }
+assert(districtHeights.size>20);
+const square=(x,y,s)=>[[x,y],[x+s,y],[x+s,y+s],[x,y+s],[x,y]].map(([x,y])=>({x,y}));
+const parts=[];
+const geometry=[square(0,0,12),square(3,3,5).reverse(),square(30,0,8)];
+for(const invalid of [{},{render_height:0},{render_height:9,hide_3d:true},{render_height:6,render_min_height:8}]){
+ buildingParts(parts,geometry,invalid,1);
+}
+assert.equal(parts.length,0,'Unknown, invalid and hidden heights must remain flat');
+buildingParts(parts,geometry,{render_height:32,render_min_height:8},1);
+assert.equal(parts.length,2);
+assert.equal(parts[0].rings.length,2,'Preserve the interior courtyard');
+const tile={buildings:parts,s:1,px:0,py:0};
+const towers=projectBuildings([tile,tile],[[-5,-5],[15,-5],[15,15],[-5,15]],.5);
+assert.equal(towers.length,1,'Exclude outside and buffered duplicate footprints');
+assert.equal(towers[0].edges.length,8);
+assert.equal(towers[0].high,elevation(32,.5));
+assert.equal(towers[0].low,elevation(8,.5));
+assert(elevation(5,.5)<elevation(12,.5)&&elevation(12,.5)<elevation(36,.5));
+assert(elevation(12,.5)<elevation(12,1)&&elevation(600,4)<=46);
+console.log(districtHeights.size+' tile heights, grouped footprints, courtyards, bases, height scaling and planar fallback OK');
 const local=new Map(),frames=new Map();
-let scheduled=0,reads=0,basePasses=0,blits=0,measures=0;
+let scheduled=0,reads=0,basePasses=0,blits=0,measures=0,roofs=0;
 globalThis.requestAnimationFrame=cb=>{frames.set(++scheduled,cb);return scheduled};
 globalThis.cancelAnimationFrame=id=>frames.delete(id);
 function frame(){
@@ -182,6 +218,8 @@ function frame(){
 }
 function context(w=0,h=0){
  return new Proxy({
+  createLinearGradient(){return {addColorStop(){}}},
+  createPattern(){return {setTransform(){roofs++}}},
   drawImage(){blits++},
   setTransform(){if(w>960)basePasses++},
   getImageData(){reads++;return {data:new Uint8ClampedArray(w*h*4)}}
@@ -217,6 +255,20 @@ assert.equal(element('map-zoom').textContent,'15');
 assert.equal(remote,0);
 assert.equal(map.name(),'上海 · 外滩');
 const canvas=element('#terrain');
+const district=element('district'),pin=element('pointer');
+assert.equal(district.hidden,false);
+assert(roofs>0);
+const beforeTilt={reads,basePasses,blits,roofs};
+map.tilt(1,-1);
+assert(roofs>beforeTilt.roofs);
+assert.deepEqual({reads,basePasses,blits},{reads:beforeTilt.reads,basePasses:beforeTilt.basePasses,blits:beforeTilt.blits});
+const afterTilt=roofs;
+map.tilt(.998,-.999);
+assert.equal(roofs,afterTilt);
+map.tilt(0,0);
+assert(Math.abs(parseFloat(pin.style.top)-217/5.12)<.01);
+assert.equal(district.style.top,pin.style.top);
+const startingLatitude=map.current().lat;
 assert(reads>0&&basePasses>0&&blits>0);
 const before={reads,basePasses,blits};
 canvas.pointerdown({pointerId:1,button:0,clientX:0,clientY:0});
@@ -228,6 +280,8 @@ assert.equal(basePasses,before.basePasses);
 assert.equal(reads,before.reads);
 assert.equal(measures,1);
 assert(Math.abs(parseFloat(element('pointer').style.left)-(256+48)/5.12)<.01);
+assert.equal(district.style.left,pin.style.left);
+assert(Math.abs(map.current().lat-startingLatitude)<1e-8);
 canvas.pointermove({pointerId:1,clientX:130,clientY:0});frame();
 assert.equal(reads,before.reads);
 assert.equal(basePasses,before.basePasses+1);
@@ -243,6 +297,15 @@ await new Promise(resolve=>setTimeout(resolve,145));
 assert.equal(reads,before.reads+1);
 assert.equal(basePasses,before.basePasses+2);
 map.reset();
+assert.equal(district.style.top,pin.style.top);
+assert.equal(district.style.left,pin.style.left);
+map.setLayout('ring');
+assert.equal(district.hidden,true);
+assert(Math.abs(parseFloat(pin.style.top)-50)<.01);
+map.setLayout('terminal');
+assert.equal(district.hidden,false);
+assert.equal(district.style.top,pin.style.top);
+assert(Math.abs(map.current().lat-startingLatitude)<1e-8);
 assert.equal(remote,0);
 console.log('48 drag events: 1 frame, 1 blit, no vector redraw or selection pass. Wheel batch and cache refresh OK');
 assert(await map.select(point));

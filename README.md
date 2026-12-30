@@ -4,7 +4,7 @@
 
 ![壁纸页，武陵山水背景下的时钟、天气和搜索框](docs/screenshots/wallpaper.jpg)
 
-![地图页，上海外滩地图和两侧的常用工具与网站](docs/screenshots/map.jpg)
+![地图页，上海外滩的立体建筑和两侧的常用工具与网站](docs/screenshots/map.jpg)
 
 ## 安装
 
@@ -12,7 +12,7 @@
 2. 打开 `chrome://extensions/`，开启「开发者模式」。
 3. 点击「加载已解压的扩展程序」，选择解压后包含 `manifest.json` 的文件夹。
 
-如果想自己打包，安装 [Node.js](https://nodejs.org/) 后，在源码根目录运行 `npm run build`，再加载 `build/extension` 文件夹。
+想试用图中的立体地图，请[下载最新源码](https://github.com/xuanliqing/endfield-home/archive/refs/heads/main.zip)并解压。安装 [Node.js](https://nodejs.org/) 后，在源码根目录运行 `npm run build`，再加载 `build/extension` 文件夹。
 
 ## 使用
 

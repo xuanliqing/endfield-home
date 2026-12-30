@@ -118,6 +118,7 @@ export function wallpaper(){
   backdrop=landscape(id,img);
   const {node}=backdrop;
   photo.append(node);
+  document.body.style.setProperty('--menu-art','url("'+img.src+'")');
   root.dataset.scene=id;
   const meter=root.querySelector('.scene-meter');
   meter.setAttribute('aria-label',name+'，第 '+(index+1)+' 张，共 '+scenes.length+' 张');

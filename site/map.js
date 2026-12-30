@@ -1,4 +1,5 @@
-import {areaPath} from './area.js';
+import {areaBoundary} from './area.js';
+import {buildingParts,createRelief} from './relief.js';
 import {VectorTile,Pbf} from './lib/vector.js';
 const PI=Math.PI, clamp=(v,l,h)=>Math.min(h,Math.max(l,v));
 const demo={lat:31.2393,lon:121.4855,name:'上海 · 外滩'};
@@ -20,7 +21,7 @@ const styles={
 };
 export function decode(bytes){
  const tile=new VectorTile(new Pbf(bytes));
- const shapes={},labels=[];
+ const shapes={},labels=[],buildings=[];
  for(const key of layers){
   const layer=tile.layers[key];
   if(!layer) continue;
@@ -42,7 +43,9 @@ export function decode(bytes){
     type==='waterway'?'stream':type<=2?'artery':type===3?'street':type===4?'lane':null;
    const boundary=barrier?(shapes[barrier]??=new Path2D()):null;
    const coast=type==='water'?(shapes.coast??=new Path2D()):null;
-   for(const ring of feature.loadGeometry()){
+   const geometry=feature.loadGeometry();
+   if(key==='building')buildingParts(buildings,geometry,p,unit);
+   for(const ring of geometry){
     if(!ring.length)continue;
     path.moveTo(ring[0].x*unit,ring[0].y*unit);
     for(let j=1;j<ring.length;j++)path.lineTo(ring[j].x*unit,ring[j].y*unit);
@@ -65,40 +68,14 @@ export function decode(bytes){
    }
   }
  }
- return {shapes,labels};
+ return {shapes,labels,buildings};
 }
-// Scan overlay in map coordinates. Its boundary is a display guide, not a district border.
+// The selection follows the local road network, not an administrative border.
 const graphite={
- landuse:['#434144'],landcover:['#434446'],park:['#4c4b49'],water:['#23232a','#716e68',1.5],waterway:[null,'#25242b',3],
- building:['#535156','#383639',.83],
+ landuse:['#414043'],landcover:['#474849'],park:['#4b504e'],water:['#29333e','#716e68',1.5],waterway:[null,'#2d3942',3],
+ building:['#79797b','#4f4c4a',.63],
  1:[null,'#777477',4.2],2:[null,'#6c696b',3.7],3:[null,'#626063',2.8],4:[null,'#595758',2],5:[null,'#8a8074',1.1],6:[null,'#504d51',1]
 };
-function paintRange(ctx,x,y,ratio,streets,fieldPath){
- if(!fieldPath)return;
- ctx.save();ctx.translate(x,y);ctx.scale(ratio,ratio);
- ctx.lineJoin='round';
- for(let n=4;n>0;n--){
-  ctx.save();ctx.translate(0,n*3/ratio);
-  ctx.strokeStyle='#0e0e14ab';ctx.lineWidth=3/ratio;ctx.stroke(fieldPath);
-  ctx.strokeStyle=n===1?'#e8cf579e':'#b9ae9f82';ctx.lineWidth=.68/ratio;ctx.stroke(fieldPath);ctx.restore();
- }
- ctx.strokeStyle='#332e21c7';ctx.lineWidth=4/ratio;ctx.stroke(fieldPath);
- ctx.fillStyle='#d6be47aa';ctx.fill(fieldPath);
- ctx.strokeStyle='#ffe773cc';ctx.lineWidth=1.75/ratio;ctx.stroke(fieldPath);
- ctx.clip(fieldPath);
- ctx.strokeStyle='#fff18c66';ctx.lineWidth=1/ratio;ctx.beginPath();
- for(let k=-390;k<390;k+=4.3/ratio){ctx.moveTo(k-193,-193);ctx.lineTo(k+193,193)}
- ctx.stroke();
- ctx.scale(1/ratio,1/ratio);ctx.translate(-x,-y);
- for(const {shapes,s,px,py} of streets){
-  ctx.save();ctx.translate(px,py);ctx.scale(s,s);
-  ctx.beginPath();ctx.rect(0,0,512,512);ctx.clip();
-  ctx.strokeStyle='#fff17d94';
-  for(let k=1;k<=4;k++)if(shapes[k]){ctx.lineWidth=(3.9-.64*k)/s;ctx.stroke(shapes[k])}
-  ctx.restore();
- }
- ctx.restore();
-}
 export function radar(notify,labels=true,layout='ring',onLocation=()=>{}){
  const canvas=document.querySelector('#terrain'),surface=canvas.getContext('2d',{alpha:false});
  const scale=canvas.width/512,pad=112;
@@ -106,6 +83,9 @@ export function radar(notify,labels=true,layout='ring',onLocation=()=>{}){
  const ctx=buffer?buffer.getContext('2d',{alpha:false}):surface;
  let cache,area,revision=0,queued=0,wheelStep=0;
  const el=id=>document.getElementById(id);
+ const district=el('district');
+ const relief=createRelief(el('district-floor'),el('district-buildings'));
+ const landmarks=[0,1,2].map(n=>el('landmark-'+n));
  const tiles=new Map();
  let origin={...demo},view={...origin},zoom=15,isLocal=true,gen=0,meta=null,tracker=null;
  let drag=null,cacheTimer,azimuth=0,lastGood=null;
@@ -119,14 +99,17 @@ export function radar(notify,labels=true,layout='ring',onLocation=()=>{}){
     }).catch(e=>{meta=null;throw e});
   return meta;
  }
+ // Leave room underneath the beacon for its caption and the lower controls.
+ // Keep the optical offset in the projection so it does not move the GPS fix.
+ const lift=()=>layout==='terminal'?39:0;
  function geo(){
   const z=14, [cx,cy]=world(view,z), step=512*2**(zoom-z);
-  return {z,cx,cy,step,r:256/step};
+  return {z,cx,cy:cy+lift()/step,step,r:256/step};
  }
  function constrain(){
   if(!isLocal)return;
-  const {cx,cy,r,z}=geo();
-  view=coords(clamp(cx,13720+r,13722-r),clamp(cy,6693+r,6695-r),z);
+  const {cx,cy,r,z,step}=geo();
+  view=coords(clamp(cx,13720+r,13722-r),clamp(cy,6693+r,6695-r)-lift()/step,z);
  }
  function tileKey(x,y,z){return [z,(x+2**z)%2**z,y].join('/')}
  function visible({z,cx,cy,step},margin=0){
@@ -155,30 +138,33 @@ export function radar(notify,labels=true,layout='ring',onLocation=()=>{}){
  }
  // Keep a district fixed to the selected geographic point while panning.
  // Re-evaluate the scale near the zoom extremes to avoid flooding the dial.
- function footprint(x,y,z,step){
+ function positionDistrict(x,y,z,step,ax,ay,large,preview){
+  if(!large||Math.abs(ax-256)>520||Math.abs(ay-256)>520){district.hidden=true;return}
   const ratio=Math.min(1.16,Math.max(.78,step/1024)),unit=step/ratio;
-  if(!area||area.point!==origin||area.unit!==unit||area.revision!==revision){
+  if(!area||area.point!==origin||(!preview&&area.unit!==unit)||area.revision!==revision){
    const streets=[];
    for(const {key,px,py} of visible({z,cx:x,cy:y,step:unit})){
     const tile=tiles.get(key);
-    if(tile)streets.push({shapes:tile.shapes,s:unit/512,px:px-256,py:py-256});
+    if(tile)streets.push({shapes:tile.shapes,buildings:tile.buildings,s:unit/512,px:px-256,py:py-256});
    }
-   const path=areaPath(streets);
-   area={point:origin,unit,revision,path};
+   const boundary=areaBoundary(streets);
+   const pixelsPerMeter=unit*2**z/(40075016.686*Math.cos(origin.lat*PI/180));
+   relief.set(streets,boundary,pixelsPerMeter);
+   area={point:origin,unit,revision,boundary};
   }
-  return {path:area.path,ratio};
+  district.hidden=!area.boundary;
+  district.style.left=ax/5.12+'%';district.style.top=ay/5.12+'%';
+  district.style.transform='translate(-50%,-50%) scale('+step/area.unit+')';
  }
- function renderBase(g,ax,ay,x,y,large){
+ function renderBase(g,large){
   const {cx,cy,z,step}=g,extra=buffer?pad:0;
   const list=visible(g,extra);
   const offset=extra*scale;
   ctx.setTransform(scale,0,0,scale,offset,offset);
   ctx.fillStyle='#343638';ctx.fillRect(-extra,-extra,512+2*extra,512+2*extra);
-  const streets=[];
   for(const {px,py,key} of list){
    const tile=tiles.get(key);if(!tile)continue;
    const s=step/512;
-   if(large)streets.push({shapes:tile.shapes,s,px,py});
    ctx.save();ctx.translate(px,py);ctx.scale(s,s);
    ctx.beginPath();ctx.rect(-.23,-.23,512.46,512.46);ctx.clip();
    ctx.lineJoin='round';ctx.lineCap='round';
@@ -186,8 +172,17 @@ export function radar(notify,labels=true,layout='ring',onLocation=()=>{}){
     const path=tile.shapes[type];if(!path)continue;
     const [fill,line,width]=(large?graphite:styles)[type];
     if(fill){
-     if(large&&type==='building'){ctx.save();ctx.translate(1/s,2.35/s);ctx.fillStyle='#252429';ctx.fill(path);ctx.restore()}
-     ctx.fillStyle=fill;ctx.fill(path,'nonzero')
+     if(large&&type==='building'){
+      ctx.save();ctx.translate(.4/s,4.4/s);ctx.fillStyle='#25252a';ctx.fill(path);
+      ctx.translate(-.2/s,-1.4/s);ctx.fillStyle='#b3afa1';ctx.fill(path);ctx.restore();
+     }
+     ctx.fillStyle=fill;ctx.fill(path,'nonzero');
+     if(large&&type==='building'){
+      ctx.save();ctx.clip(path);ctx.beginPath();
+      const start=-320+((px*.625-py+320*s)%4.2)/s;
+      for(let dy=start;dy<512;dy+=4.2/s){ctx.moveTo(0,dy);ctx.lineTo(512,dy+320)}
+      ctx.lineWidth=1.27/s;ctx.strokeStyle='#e4e2cf28';ctx.stroke();ctx.restore();
+     }
     }
     if(line){
      ctx.lineWidth=width/Math.sqrt(s);
@@ -207,10 +202,6 @@ export function radar(notify,labels=true,layout='ring',onLocation=()=>{}){
   }
   ctx.strokeStyle=large?'#dadaca0d':'#dadaca19';ctx.lineWidth=.85;ctx.stroke();
   if(large){
-   if(Math.abs(ax-256)<540&&Math.abs(ay-256)<540){
-    const {path,ratio}=footprint(x,y,z,step);
-    paintRange(ctx,ax,ay,ratio,streets,path);
-   }
    const water=new Path2D(),coast=new Path2D();
    let hasWater=false;
    for(const {px,py,key} of list){
@@ -221,10 +212,10 @@ export function radar(notify,labels=true,layout='ring',onLocation=()=>{}){
    if(hasWater){
     // Render across tile boundaries so the contours follow the shore continuously.
     ctx.save();ctx.clip(water);ctx.lineJoin='round';ctx.lineCap='round';
-    ctx.fillStyle='#29292f';ctx.fillRect(-extra,-extra,512+2*extra,512+2*extra);
+    ctx.fillStyle='#29343e';ctx.fillRect(-extra,-extra,512+2*extra,512+2*extra);
     for(let i=5;i>0;i--){
-     ctx.lineWidth=i*18+1.6;ctx.strokeStyle='#7999ab7a';ctx.stroke(coast);
-     ctx.lineWidth=i*18;ctx.strokeStyle='#29292f';ctx.stroke(coast);
+     ctx.lineWidth=i*18+1.1;ctx.strokeStyle='#8eacbd8c';ctx.stroke(coast);
+     ctx.lineWidth=i*18;ctx.strokeStyle='#29343e';ctx.stroke(coast);
     }
     ctx.restore();
     ctx.strokeStyle='#e9d68c66';ctx.lineWidth=1.45;ctx.stroke(coast);
@@ -245,7 +236,7 @@ export function radar(notify,labels=true,layout='ring',onLocation=()=>{}){
   const fits=256*factor+Math.max(Math.abs(dx),Math.abs(dy))<=256+pad;
   if(!buffer||!cache||cache.revision!==revision||cache.large!==large||cache.origin!==origin||
     !fits||factor<.5||(!preview&&factor!==1)){
-   renderBase(g,ax,ay,x,y,large);
+   renderBase(g,large);
    dx=dy=0;factor=1;
   }
   if(buffer){
@@ -255,7 +246,9 @@ export function radar(notify,labels=true,layout='ring',onLocation=()=>{}){
     span,span,0,0,canvas.width,canvas.height);
   }
   surface.setTransform(scale,0,0,scale,0,0);
-  if(labels)paintLabels(surface,g,ax,ay,large);
+  positionDistrict(x,y,z,step,ax,ay,large,preview&&factor!==1);
+  const used=labels?paintLabels(surface,g,ax,ay,large):0;
+  for(let i=used;i<landmarks.length;i++)landmarks[i].hidden=true;
   updateMarker(ax,ay,large,z,step);
  }
  function paintLabels(ctx,g,ax,ay,large){
@@ -269,22 +262,34 @@ export function radar(notify,labels=true,layout='ring',onLocation=()=>{}){
     }
    }
    ctx.lineWidth=3;ctx.font='600 16px "Microsoft YaHei UI",sans-serif';ctx.textAlign='center';ctx.lineJoin='round';
-   if(large)ctx.font='600 10px "Microsoft YaHei UI",sans-serif';
    for(const t of tags.sort((a,b)=>a.rank-b.rank||a.name.length-b.name.length)){
     if(large&&((Math.abs(t.x-ax)<45&&t.y<ay)||t.y>351||t.y<116||Math.hypot(t.x-ax,t.y-ay-19)<85))continue;
     if(Math.hypot(t.x-256,t.y-256)>181||Math.hypot(t.x-ax,t.y-ay)<(40+Math.min(t.name.length*8,55))||seen.some(a=>a.name===t.name||Math.hypot((t.x-a.x)*.47,t.y-a.y)<62))continue;
+    if(large){
+     // Names are mounted above the translucent relief so the hatch never
+     // washes out a caption. Reserve space for the floating location title.
+     const tx=clamp(ax,154,358)-16,ty=clamp(ay+41,143,338);
+     if(Math.abs(t.x-tx)<65+Math.min(56,6*t.name.length)&&Math.abs(t.y-ty)<33)continue;
+     const tag=landmarks[seen.length];
+     if(tag.textContent!==t.name)tag.textContent=t.name;
+     tag.style.left=t.x/5.12+'%';tag.style.top=t.y/5.12+'%';
+     tag.classList.toggle('poi',t.rank===0);
+     tag.hidden=false;
+     seen.push(t);if(seen.length===landmarks.length)break;
+     continue;
+    }
     if(t.rank===0){
-     if(large){ctx.save();ctx.translate(t.x,t.y-16);ctx.scale(.62,.62);ctx.translate(-t.x,23-t.y)}
      ctx.save();ctx.translate(t.x,t.y-23);ctx.rotate(PI/4);
      ctx.shadowColor='#0c1017';ctx.shadowBlur=3*scale;
      ctx.fillStyle='#eff0ed';ctx.fillRect(-7,-7,14,14);
      ctx.shadowBlur=0;ctx.fillStyle='#34373a';ctx.fillRect(-4,-4,8,8);
-     ctx.restore();if(large)ctx.restore();
+     ctx.restore();
     }
     ctx.strokeStyle='#14161bbc';ctx.strokeText(t.name,t.x,t.y,110);
     ctx.fillStyle=t.rank===0?'#fafaf6':'#d9dcdfea';ctx.fillText(t.name,t.x,t.y,110);
-    seen.push(t);if(seen.length===(large?3:5))break;
+    seen.push(t);if(seen.length===5)break;
    }
+   return large?seen.length:0;
  }
  const title=el('zone').closest?.('.map-title');
  function label(id,value){
@@ -293,10 +298,12 @@ export function radar(notify,labels=true,layout='ring',onLocation=()=>{}){
  }
  let shownOrigin;
  function updateMarker(ax,ay,large,z,step){
-  const distance=Math.hypot(ax-256,ay-256),ratio=Math.min(1,218/(distance||1));
+  const centerY=large?269:256;
+  const distance=Math.hypot(ax-256,ay-centerY),ratio=Math.min(1,218/(distance||1));
   const marker=el('pointer');
-  marker.style.left=((256+(ax-256)*ratio)/5.12)+'%';marker.style.top=((256+(ay-256)*ratio)/5.12)+'%';
-  marker.style.setProperty('--bearing',(distance>218?Math.atan2(ay-256,ax-256)*180/PI+90:azimuth+(large&&Number.isFinite(origin.heading)?180:0))+'deg');
+  marker.style.left=((256+(ax-256)*ratio)/5.12)+'%';marker.style.top=((centerY+(ay-centerY)*ratio)/5.12)+'%';
+  const heading=Number.isFinite(origin.heading)?azimuth:large?231:0;
+  marker.style.setProperty('--bearing',(distance>218?Math.atan2(ay-centerY,ax-256)*180/PI+90:heading)+'deg');
   marker.classList.toggle('outside',distance>218);
   label('zone',origin.name);
   label('region-name',origin.name);
@@ -307,7 +314,7 @@ export function radar(notify,labels=true,layout='ring',onLocation=()=>{}){
   label('map-zoom',String(zoom).padStart(2,'0'));
   if(large&&title){
    title.style.setProperty('--markerX',clamp(ax/5.12,30,70)+'%');
-   title.style.setProperty('--markerY',clamp(ay/5.12+5,28,66)+'%');
+   title.style.setProperty('--markerY',clamp(ay/5.12+8.1,28,66)+'%');
   }
   const plus=el('zoom-in'),minus=el('zoom-out');
   if(plus.disabled!==(zoom>=17))plus.disabled=zoom>=17;
@@ -359,7 +366,7 @@ export function radar(notify,labels=true,layout='ring',onLocation=()=>{}){
  }
  function pan(dx,dy){
   const {z,cx,cy,step}=geo();
-  view=coords(cx+dx/step,cy+dy/step,z);
+  view=coords(cx+dx/step,cy+(dy-lift())/step,z);
   constrain();
   scheduleDraw();
  }
@@ -410,5 +417,8 @@ export function radar(notify,labels=true,layout='ring',onLocation=()=>{}){
  // Keep the offline tiles available for rollback even if a location fix
  // arrives before the first local tile has finished loading.
  const ready=update();
- return {ready,select,reset,setLayout(v){if(v!==layout){layout=v;draw()}},setLabels(value){if(value!==labels){labels=value;draw()}},offline:()=>select(demo,true),current:()=>({...view,zoom}),name:()=>origin.name};
+ function tilt(x,y){
+  if(!district.hidden)relief.tilt(x,y);
+ }
+ return {ready,select,reset,tilt,setLayout(v){if(v!==layout){layout=v;draw()}},setLabels(value){if(value!==labels){labels=value;draw()}},offline:()=>select(demo,true),current:()=>({...view,zoom}),name:()=>origin.name};
 }

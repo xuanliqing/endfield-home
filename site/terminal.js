@@ -1,5 +1,5 @@
-import {icon} from './icons.js';
-const controls=[['sites','网站收藏','collection'],['todos','今日待办','agenda'],['reading','稍后阅读','reading'],['notes','随手便签','memo']];
+import {icon,keyIcon} from './icons.js';
+const controls=[['sites','网站收藏','crew'],['todos','今日待办','agenda'],['reading','稍后阅读','probe'],['notes','随手便签','supply']];
 // Keep the original saved slot numbers, but list links in their on-screen order.
 const bankSlots=[0,1,2,3,6,5,8,7,9];
 export function siteOrder(layout,count){
@@ -39,16 +39,80 @@ const leftShapes=[
 ];
 const rect='M6 2H94Q99 2 99 9V91Q99 98 94 98H6Q1 98 1 91V9Q1 2 6 2Z';
 const stack=[
- [7.65,8.5,17.5,8.08,-1.8],[4.9,16.81,15.75,9.07,-1.8],[3.65,26.18,14.55,9.66,-2.1],[4.31,36.21,16.3,7.38,-2.8]
+ [7.92,8.42,17.8,8.08,-1.8],[4.95,16.63,15.75,8.76,-1.8],[3.65,25.61,14.55,9.53,-2.1],[4.31,35.44,16.3,7.73,-2.8]
 ];
+// Screen-space stations along the convex right-hand rail, including its two ends.
 const right=[
- [79.5,12.68,7.15,6.1,-14],[86.88,12.45,7.17,6.1,-17],
- [82.35,19.02,7.45,6.35,-8],[90.03,18.74,7.45,6.35,-11],
- [83.1,25.67,7.5,6.62,-1.9],[90.83,25.4,7.48,6.62,-3],
- [81.85,32.65,7.56,6.65,5],[89.66,32.37,7.55,6.65,3],
- [78.45,39.65,7.7,6.93,10],[86.38,39.37,7.66,6.93,11],
- [74.25,47.03,7.75,6.35,14],[82.14,46.73,7.8,6.35,15]
+ [80.05,11.9,6.98,5.94,-15],[87.12,11.62,7.03,5.94,-17],
+ [82.79,18.14,7.15,6.22,-9],[90.06,17.85,7.17,6.22,-11],
+ [83.32,24.73,7.32,6.52,-2],[90.76,24.43,7.28,6.52,-3],
+ [81.82,31.72,7.36,6.58,6],[89.35,31.41,7.39,6.58,5],
+ [78.77,39.31,7.45,6.84,11],[86.37,38.98,7.45,6.84,12],
+ [74.52,47.63,7.54,6.92,16],[82.26,47.3,7.58,6.92,17]
 ];
+export function bankPoint(row,column){
+ if(row<0)return [75+column*7,5.75-column*.3,6.8,5.5,-22];
+ if(row>5)return [69+column*8,56-column*.34,7.6,7,21];
+ return right[row*2+column];
+}
+let refreshBank;
+function setupBank(){
+ const bank=id('bank'),up=id('bank-up'),down=id('bank-down');
+ const wide=matchMedia('(min-width:761px) and (min-aspect-ratio:6/5)');
+ const reduced=matchMedia('(prefers-reduced-motion:reduce)');
+ let first=0,limit=0,delta=0,last=0;
+ function place(next,animate=false){
+  const keys=Array.from(bank.children);
+  limit=wide.matches?Math.max(0,Math.ceil(keys.length/2)-5):0;
+  next=Math.max(0,Math.min(next,limit));
+  if(animate&&first===next)return;
+  up.setAttribute('aria-disabled',next===0);
+  down.setAttribute('aria-disabled',next===limit);
+  keys.forEach((key,index)=>{
+   const row=Math.floor(index/2),slot=row-next,col=index%2;
+   const [x,y,w,h,s]=bankPoint(slot,col);
+   key.style.cssText='--x:'+x+'rem;--y:'+y+'rem;--w:'+w+'rem;--h:'+h+'rem;--slant:'+s+'deg';
+   key.dataset.row=slot;
+   key.hidden=wide.matches?slot< -1||slot>5:index>=12;
+   key.inert=wide.matches&&(slot<0||slot>=5);
+   const prior=key.shift?.effect.getComputedTiming().progress;
+   key.shift?.cancel();
+   if(!animate||key.hidden||reduced.matches||document.body.classList.contains('still'))return;
+   // Lay out once, then interpolate the old station into the new one on
+   // the compositor. The edge mask hides both the entry and exit positions.
+   const old=bankPoint(row-first,col);
+   const from=prior==null?old:old.map((v,k)=>key.from[k]+(v-key.from[k])*prior);
+   const [a,b,c,d,e]=key.from=from;
+   key.shift=key.animate([
+    {transform:'translate('+(a-x)+'rem,'+(b-y)+'rem) rotate(-2.45deg) skewX('+(-e)+'deg) scale('+c/w+','+d/h+')'},
+    {transform:'translate(0rem,0rem) rotate(-2.45deg) skewX('+(-s)+'deg) scale(1,1)'}
+   ],{duration:215,easing:'cubic-bezier(.19,.67,.22,1)'});
+  });
+  first=next;
+ }
+ refreshBank=()=>place(first);
+ wide.addEventListener('change',refreshBank);
+ up.onclick=()=>place(first-1,true);
+ down.onclick=()=>place(first+1,true);
+ bank.addEventListener('wheel',e=>{
+  if(!wide.matches||e.ctrlKey||!e.deltaY)return;
+  e.preventDefault();
+  if(e.timeStamp-last>160||Math.sign(delta)!==Math.sign(e.deltaY))delta=0;
+  last=e.timeStamp;delta+=e.deltaY*(e.deltaMode?32:1);
+  if(Math.abs(delta)<48)return;
+  place(first+Math.sign(delta),true);delta=0;
+ },{passive:false});
+ bank.addEventListener('keydown',e=>{
+  const dir={ArrowDown:1,ArrowUp:-1,PageUp:-5,PageDown:5}[e.key];
+  if(!wide.matches||!dir)return;
+  const index=Array.from(bank.children).indexOf(e.target.closest('.minor-key'));
+  const target=bank.children[index+2*dir];
+  if(!target)return;
+  e.preventDefault();
+  if(target.inert||target.hidden)place(first+dir,true);
+  target.querySelector('.key').focus({preventScroll:true});
+ });
+}
 const at=([x,y,w,h,s])=>'style="--x:'+x+'rem;--y:'+y+'rem;--w:'+w+'rem;--h:'+h+'rem;--slant:'+s+'deg;"';
 function rings(){
  return '<svg class="shell" viewBox="0 0 1000 562.5" aria-hidden="true" fill="none">'+
@@ -58,36 +122,51 @@ function rings(){
   '<linearGradient id="rim"><stop stop-color="#faf9f1" stop-opacity=".55"/><stop offset=".64" stop-color="#999996" stop-opacity=".28"/><stop offset="1" stop-color="#dfdfd8" stop-opacity=".76"/></linearGradient>'+
   '<radialGradient id="pearl" cx=".47" cy=".49" r=".74"><stop stop-color="#e6e4e0"/><stop offset=".44" stop-color="#d6d5d3"/><stop offset=".72" stop-color="#c9c8c7"/><stop offset=".94" stop-color="#a5a5a4"/><stop offset="1" stop-color="#99999a"/></radialGradient>'+
   '<linearGradient id="case" x1=".06" y1=".04" x2=".91" y2=".78"><stop stop-color="#39383a"/><stop offset=".34" stop-color="#090a0c"/><stop offset="1" stop-color="#1b1816"/></linearGradient>'+
-  '<radialGradient id="rimLight"><stop offset=".772" stop-color="#09090b" stop-opacity="0"/><stop offset=".824" stop-color="#08070b" stop-opacity=".54"/><stop offset="1" stop-color="#080809" stop-opacity="0"/></radialGradient></defs>'+
-  '<g transform="translate(508 278)"><circle r="340" fill="url(#rimLight)" class="rim-light"/><circle r="277" stroke="#141214" stroke-width="14"/>'+
-  '<circle r="280" stroke="url(#case)" stroke-width="11"/><circle r="270" stroke="#585454" stroke-width="2" opacity=".65"/>'+
-  '<circle r="263" stroke="#080909" stroke-width="7"/><circle r="268" stroke="#afaca0" stroke-width=".85" opacity=".62"/>'+
-  '<g class="arc-pair" stroke="#f0eeea" stroke-width="5.1" stroke-dasharray="134 13 122 15 102 500" opacity=".93"><circle r="281" transform="rotate(-41)"/><circle r="281" transform="rotate(139)"/></g>'+
-  '<g stroke="#d3b74f" stroke-width="2" opacity=".9"><circle r="290" transform="rotate(-36)" stroke-dasharray="35 250 24 440 16 1150"/><path d="M264 107l12 -8 -3 14zM-239 148l-12 -1 6 11z"/></g>'+
-  '<path stroke="#fff" d="M-422 -275A496 496 0 0 0-450 210M354 -270A454 454 0 0 1 437 226" opacity=".17"/>'+
-  '<g class="couplers">'+[0,2.5,5,7.5].map(n=>'<path d="M-309 -164 Q-284 -164 -269 -155T-231 -149 M-327 -73Q-318 -75 -308 -71T-272 -67 M-344 29Q-330 25 -318 28T-283 32 M-333 124Q-320 119 -305 121T-253 124" transform="translate(0 '+n+')" stroke="#fcfcfd" stroke-width=".88" opacity=".52"/>').join('')+
-  '</g><g stroke="#e1dbba" opacity=".5"><path d="M-215 -39h11m-6 -6v12M-122 -187h10m-5 -5v10M181 127h12m-6 -6v12M-191 112h10m-5 -5v10M82 -192h10m-5 -5v10" stroke-width=".75"/><circle cx="169" cy="-145" r="4"/><path d="M122 260l43 -16 -25 15" stroke="#d2ac21"/></g>'+
-  '<path d="M221 -132L258 -166M223 -130L260 -164M225 -128L262 -162" stroke="#feb139" stroke-width="1.2"/></g></svg>'+
+  '<radialGradient id="rimLight"><stop offset=".764" stop-color="#030303" stop-opacity="0"/><stop offset=".822" stop-color="#0c0a0a" stop-opacity=".8"/><stop offset=".915" stop-color="#191819" stop-opacity=".43"/><stop offset=".918" stop-color="#0d0c0c" stop-opacity=".82"/><stop offset="1" stop-color="#090909" stop-opacity=".56"/></radialGradient>'+
+  '<linearGradient id="brass" x1=".12" y1=".05" x2=".25" y2="1"><stop stop-color="#e2c538" stop-opacity=".61"/><stop offset="1" stop-color="#a37b11" stop-opacity=".89"/></linearGradient>'+
+  '<pattern id="points" width="44" height="44" patternUnits="userSpaceOnUse"><path d="M21 20h3v3h-3Z" fill="#fefff9" opacity=".18"/></pattern>'+
+  '</defs><g transform="translate(508 278)">'+
+  '<g class="horizon" stroke="#fffce9" stroke-width=".75">'+
+  '<circle r="345" opacity=".08"/><circle r="443" opacity=".16"/><circle r="489" opacity=".11"/>'+
+  '<path d="M-563 129L-176 -337M218 -314L537 84M-538 -96L-260 314M241 14L540 262" opacity=".08" stroke-width="1.8"/>'+
+  '<g stroke="#edcf54" opacity=".57"><circle cx="-455" cy="-12" r="3"/><circle cx="454" cy="193" r="4"/><circle cx="288" cy="-108" r="2"/></g>'+
+  [[-285,-271],[-67,-220],[-233,92],[265,85],[332,261],[419,116],[356,-114],[-353,204]].map(([x,y])=>'<path d="M-8 0H-2M2 0H8M0 -7V-2M0 2V7" transform="translate('+x+' '+y+') skewX(19)" opacity=".82"/>').join('')+'</g>'+
+  '<g class="casing"><circle r="324" fill="url(#rimLight)"/><circle r="275" stroke="url(#case)" stroke-width="19" opacity=".68"/>'+
+  '<circle r="263" stroke="#060505" stroke-opacity=".83" stroke-width="6"/><circle r="267" stroke="#edb339" stroke-width=".78" opacity=".74"/>'+
+  '<g class="arc-pair" stroke="#e1e1dc" stroke-width="5.25" stroke-dasharray="93 15 140 13 81 1500" opacity=".93"><circle r="281" transform="rotate(-35)"/><circle r="281" transform="rotate(145)"/></g>'+
+  '<g class="indicators" stroke="#ffd231" stroke-width="1.22">'+[-99,-44,19,143].map(a=>'<path d="M-14 -272H14L0 -250Z" transform="rotate('+(90+a)+')"/>').join('')+'</g></g>'+
+  '<g class="couplers">'+[0,2.25,4.5,6.75].map(n=>'<path d="M-313 -157 C-254 -164 -278 -142 -236 -142 M-338 -71 C-304 -82 -285 -58 -270 -66 M-349 22 C-316 10 -310 29 -281 24 M-339 118 C-309 101 -276 125 -247 119" transform="translate(0 '+n+')" stroke="#fcfcfd" stroke-width=".77" opacity=".58"/>').join('')+
+  [0,3.5,7,10.5].map(n=>'<path d="M222 -163 C240 -180 244 -198 278 -198" transform="translate('+n+' 0)" stroke="#ffb322" stroke-width="1.32"/>').join('')+'</g></g></svg>'+
   '<svg class="shell flight" viewBox="0 0 1000 562.5" aria-hidden="true" fill="none"><g transform="translate(508 278)"><g class="sight">'+
-  '<g class="upper" stroke="#f5d833"><circle r="253" stroke-width="3.6" stroke-dasharray="130 665" transform="rotate(-149)"/><circle r="263" stroke-width="1" stroke-dasharray="64 762" transform="rotate(-143)"/><circle r="275" stroke-width="2" stroke-opacity=".53" stroke-dasharray="2 24"/><path class="pointers" d="M-13 -239H13L0 -217ZM200 -117l21 12-20 12zM-222 93l21 11-21 12zM-13 236H13L0 214Z" stroke-width="2.3"/></g>'+
-  '<g class="lower"><circle r="117" stroke="#8cafbd" stroke-width="1.5" stroke-dasharray="3 28 2 24"/><circle r="77" stroke="#9bbcc5" stroke-width="2.1" stroke-dasharray="101 57 4 80" transform="rotate(-18)"/><circle r="91" stroke="#e5d9a8" stroke-dasharray="4 36 20 29" stroke-width=".9"/></g></g></g></svg>';
+  '<g class="plane"><g stroke="#fffbed" opacity=".24" stroke-width=".58"><path d="M-601 -455L600 466M-630 25L630 -25M-600 451L600 -454"/><circle r="490" stroke-width="2" stroke-dasharray="289 690 153 918 371 757"/><circle r="416"/></g><circle r="266" fill="url(#points)" stroke="#eeae37"/><circle r="247" stroke="#f8da558c" stroke-width="3" stroke-dasharray="130 646" transform="rotate(-153)"/>'+
+  '<circle r="277" stroke="#fff" stroke-opacity=".53" stroke-dasharray="2 24"/><path class="pointers" d="M-13 -263H13L0 -242ZM249 -99l18 11-19 10zM-256 42l-21 10 21 12zM-13 256H13L0 234Z" stroke="#ffdc48" stroke-width="1.8"/></g>'+
+  '<g class="upper"><circle r="268" stroke="#0a090ae6" stroke-width="34"/><circle r="280" stroke="#646165" stroke-width="1.1"/><circle r="252" stroke="#e5c995" stroke-opacity=".45" stroke-width="1.2"/><circle r="338" stroke="#fff" opacity=".4"/></g>'+
+  '<g class="lower" stroke="#7cc7dd"><circle r="127" stroke-width="7" stroke-dasharray="2 31.25"/><circle r="129" stroke-width="1.1" stroke-dasharray="77 24"/><circle r="67" stroke-width="3.5" stroke-dasharray="113 17 56 25" transform="rotate(-17)"/></g></g></g></svg>';
 }
+const tray='<svg class="tray" viewBox="0 0 200 80" preserveAspectRatio="none" aria-hidden="true">'+
+ '<path d="M3 7H158L169 2L180 8H196V77Q87 78 3 7Z" fill="#2b210d" stroke="#151415" stroke-width="3"/>'+
+ '<path d="M3 5H158L169 1L180 6H196V75Q87 76 3 5Z" fill="url(#brass)" stroke="#ffdc22" stroke-width="1.35"/>'+
+ '<path d="M82 50H193V72Q134 72 82 50Z" fill="#ffdb20"/><path d="M15 9H157M185 10H192V46" fill="none" stroke="#fff2a8" opacity=".52"/>'+
+ '<path d="M181 59h4v4h-4Z M160 59h15v2h-15Z" fill="#342c16"/></svg>';
 export function terminal(){
  const el=id('console');
  el.innerHTML=rings()+
   '<nav class="system-tools" aria-label="系统菜单">'+button('settings','settings','终端设置')+'<div id="post"></div>'+button('help','alert','操作指南')+'</nav>'+
   '<div class="wallet"><button data-go="add" title="添加网站" aria-label="添加网站"><i class="hex"></i><span id="pins"></span><i class="round-key">'+icon('plus')+'</i></button><button data-go="quickTask" title="快速添加待办" aria-label="快速添加待办">'+icon('card')+'<span id="short-date"></span><i class="round-key">'+icon('plus')+'</i></button></div>'+
-  '<div class="charge"><button data-go="timer" title="专注时长与计时设置" aria-label="专注计时设置">'+icon('chrono')+'<b id="session"></b>'+icon('chevrons')+'</button></div>'+
+  '<div class="charge"><button data-go="timer" title="专注时长与计时设置" aria-label="专注计时设置">'+icon('charge')+'<b id="session"></b><i class="round-key">'+icon('plus')+'</i></button></div>'+
   '<nav class="port" aria-label="快捷工具">'+controls.map(([cmd,title,pic],i)=>'<button data-go="'+cmd+'" class="hardware h'+i+'" '+at(stack[i])+'>'+frame(leftShapes[i])+'<span class="cap">'+icon(pic)+'<b>'+title+'</b></span></button>').join('')+'</nav>'+
-  '<div class="bulletin"><span>ENDFIELD <i></i></span><a id="feature" target="_blank" rel="noreferrer"></a><div id="tabs"></div></div>'+
+  '<div class="bulletin"><span>BREAKING NEWS <i></i></span><a id="feature" target="_blank" rel="noreferrer"></a><div id="tabs"></div></div>'+
   button('scenery','clear','收起菜单 · Esc','quit')+
+  '<button class="bank-step" id="bank-up" aria-label="快捷入口向上滚动" aria-controls="bank"></button>'+
   '<nav class="bank" id="bank" aria-label="快捷入口"></nav>'+
+  '<button class="bank-step" id="bank-down" aria-label="快捷入口向下滚动" aria-controls="bank"></button>'+
   '<button class="explore" data-go="labels" aria-label="显示地图地名">'+icon('layer')+'<span id="labels-state"></span><b id="map-zoom"></b></button>'+
   '<button class="day-pill" data-go="finishTask">'+icon('task')+'<b id="finished"></b><span id="todo-state"></span><strong id="dayofweek"></strong></button>'+
-  '<div class="dock"><button data-go="spaces" title="管理工作区，按组打开网站">'+icon('network')+'<b>工作区</b></button><button data-go="focus" id="start-focus"><span id="focus-icon"></span><b id="focus-action"></b></button></div>'+
+  '<div class="dock"><button data-go="spaces" title="管理工作区，按组打开网站">'+tray+icon('network')+'<b>工作区</b></button><button data-go="focus" id="start-focus">'+tray+'<span id="focus-icon"></span><b id="focus-action"></b></button></div>'+
   '<button class="operator-card" data-go="profile" title="编辑头像和称呼"><span class="portrait"></span><span class="details"><b id="person"></b><span><strong id="time-now"></strong><small>本地时间<br><b id="full-date"></b></small></span><i><i id="progress"></i></i></span>'+icon('chevrons')+'</button>'+
   '<button data-go="clean" class="power" title="纯壁纸 · 隐藏时钟和搜索框" aria-label="纯壁纸">'+icon('power')+'</button>'+
   '<button class="trademark" title="切换界面" data-go="layout" aria-label="切换界面"><i></i><small>INDUSTRIES</small></button>';
+ setupBank();
  const tabs=id('tabs'),feature=id('feature');
  const posters=gallery.map(([,photo,,focus])=>{
   const image=new Image();
@@ -114,17 +193,18 @@ export function terminal(){
 }
 export function terminalSites(data,link,edit){
  id('post').innerHTML=link(4);
- id('bank').innerHTML=right.map((point,j)=>{
+ id('bank').innerHTML=Array.from({length:data.sites.length+2},(_,j)=>{
   let inner;
-  if(j===0)inner='<button class="key" data-go="calendar">'+icon('calendar')+'<b>日历</b></button>';
-  else if(j===1)inner='<button class="key" data-go="history">'+icon('history')+'<b>搜索记录</b></button>';
+  if(j===0)inner='<button class="key" data-go="calendar">'+icon(keyIcon(j))+'<b>日历</b></button>';
+  else if(j===1)inner='<button class="key" data-go="history">'+icon(keyIcon(j))+'<b>搜索记录</b></button>';
   else if(j===10)inner='<button class="key" data-go="sound" aria-pressed="'+data.sound+'">'+icon(data.sound?'speaker':'silent')+'<b>音效</b></button>';
   else{
-   const i=bankSlots[j<10?j-2:8];
-   inner=link(i,'',j)+edit(i);
+   const i=j>=12?j-2:bankSlots[j<10?j-2:8];
+   inner=link(i,'',j>=12?undefined:j)+edit(i);
   }
-  return '<div class="hardware minor-key" '+at(point)+'>'+frame(rect)+inner+'</div>';
+  return '<div class="hardware minor-key">'+frame(rect)+inner+'</div>';
  }).join('');
+ refreshBank();
  id('person').textContent=data.username;
  id('pins').textContent=data.sites.length;
 }

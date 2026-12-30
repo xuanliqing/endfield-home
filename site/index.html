@@ -46,9 +46,18 @@
    </svg>
    <div class="wheel" id="wheel"></div>
    <section class="map-core" aria-label="圆形地图">
-    <canvas id="terrain" width="960" height="960" aria-label="地图，可用方向键平移、加减号缩放" tabindex="0"></canvas>
+    <div class="cartography">
+     <canvas id="terrain" width="1440" height="1440" aria-label="地图，可用方向键平移、加减号缩放" tabindex="0"></canvas>
+     <div id="district" aria-hidden="true" hidden>
+      <canvas id="district-floor" width="1280" height="1280"></canvas>
+      <canvas id="district-buildings" width="1280" height="1280"></canvas>
+     </div>
+     <div class="district-labels" aria-hidden="true">
+      <span id="landmark-0" hidden></span><span id="landmark-1" hidden></span><span id="landmark-2" hidden></span>
+     </div>
+     <div id="pointer" aria-hidden="true"><span class="beam"></span><span class="ping"></span><span class="arrowhead"></span></div>
+    </div>
     <div class="map-light"></div><div class="range-ring"></div>
-    <div id="pointer" aria-hidden="true"><span class="beam"></span><span class="ping"></span><span class="arrowhead"></span></div>
     <span class="north">N</span>
     <span id="scale"></span>
     <button id="map-status" hidden></button>

@@ -126,7 +126,7 @@ export function selectBlocks(cost){
 }
 
 export const grid={size,cell,half,water};
-export function areaPath(tiles){
+export function areaBoundary(tiles){
  if(!tiles.length)return null;
  const raster=globalThis.OffscreenCanvas?new OffscreenCanvas(size,size):document.createElement?.('canvas');
  if(!raster)return null;
@@ -155,10 +155,5 @@ export function areaPath(tiles){
   cost[i]=rgba[i*4+1]>100?water:red<13?0:red<49?32:red<108?77:150;
  }
  const boundary=selectBlocks(cost);
- if(boundary.length<3)return null;
- const path=new Path2D();
- path.moveTo(...boundary[0]);
- for(let i=1;i<boundary.length;i++)path.lineTo(...boundary[i]);
- path.closePath();
- return path;
+ return boundary.length>=3?boundary:null;
 }

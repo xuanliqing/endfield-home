@@ -6,7 +6,7 @@ process.chdir(fileURLToPath(new URL('..',import.meta.url)));
 const {version}=JSON.parse(await readFile('manifest.json','utf8'));
 const destination='build/extension';
 const files=['manifest.json','index.html','style.css','terminal.css','terminal.js','mail.js','motion.js','parallax.js','small.css','tools.css','area.js','map.js','location.js','home.js','model.js','icons.js',
- 'organizer.js','wallpaper.css','wallpaper.js','scenery.js','assets/official/wuling-qhd.jpg','assets/official/industry-4k.jpg',
+ 'organizer.js','wallpaper.css','wallpaper.js','scenery.js','relief.js','assets/official/wuling-qhd.jpg','assets/official/industry-4k.jpg',
  'lib/LICENSES.txt','lib/vector.js','assets/mark.svg','assets/grain.svg','assets/official/SOURCES.txt',
  ...['outpost.jpg','orbit.jpg','wordmark.png','admin.png','festival-f.jpg','festival-m.jpg','frontier.jpg','operators.jpg','industry.jpg','wuling.jpg','perlica.png','chen.png','laevatain.png','yvonne.png'].map(file=>'assets/official/'+file),
  ...[16,32,48,128].map(n=>'assets/mark'+n+'.png'),

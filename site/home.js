@@ -31,14 +31,22 @@ function save(){
  catch{toast('浏览器未能保存更改，请导出备份');return false}
 }
 let audio;
-function tickTone(){
+function tickTone(kind='tap'){
  if(!data.sound)return;
  try{
   audio??=new AudioContext();
-  const node=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime;
-  node.type='sine';node.frequency.setValueAtTime(850,t);node.frequency.exponentialRampToValueAtTime(620,t+.07);
-  gain.gain.setValueAtTime(.03,t);gain.gain.exponentialRampToValueAtTime(.0001,t+.105);
-  node.connect(gain);gain.connect(audio.destination);node.start();node.stop(t+.11);
+  function tone(start,end,length,volume,delay=0){
+   const node=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime+delay;
+   node.frequency.setValueAtTime(start,t);node.frequency.exponentialRampToValueAtTime(end,t+length*.72);
+   gain.gain.setValueAtTime(.0001,t);gain.gain.linearRampToValueAtTime(volume,t+.009);
+   gain.gain.exponentialRampToValueAtTime(.0001,t+length);
+   node.connect(gain);gain.connect(audio.destination);node.start(t);node.stop(t+length+.005);
+  }
+  if(kind==='open'){
+   tone(124,391,.36,.046);tone(790,1000,.16,.023,.22);tone(1480,1475,.26,.012,.39);
+  }else if(kind==='close'){
+   tone(580,135,.24,.037);tone(1160,732,.12,.018);
+  }else tone(850,620,.105,.03);
  }catch{}
 }
 function openURL(url){
@@ -74,10 +82,11 @@ const wallSearch=$('#wallpaper .quick-search');
 for(const name of Object.keys(engines))wallSearch.querySelector('select').add(new Option(name,name));
 const mapSearch=wallSearch.cloneNode(true);
 $('#console .charge').after(mapSearch);
-const mail=gmailMonitor(),motion=terminalMotion();
+const mail=gmailMonitor();
 document.body.dataset.layout=data.layout;
 const scene=wallpaper();
 const map=radar(toast,data.labels,data.layout,scene.place);
+const motion=terminalMotion(map.tilt);
 const editButton=i=>'<button class="edit" data-edit="'+i+'" aria-label="编辑 '+esc(data.sites[i][0])+'">'+icon('edit')+'</button>';
 function anchor(i,inner,slot){
  const [name,url,glyph]=data.sites[i];
@@ -230,6 +239,7 @@ function countTodos(){
 }
 function scenery(clean=false){
  hideSearch();
+ tickTone(document.body.classList.contains('scenic')?'open':'close');
  scene.show(!document.body.classList.contains('scenic'));
  if(clean)scene.clean(true);
  motion.toggle();
@@ -516,7 +526,7 @@ const commands={
 };
 document.addEventListener('click',e=>{
  const button=e.target.closest('button,a');if(!button)return;
- const d=button.dataset;if(d.go!=='sound')tickTone();
+ const d=button.dataset;if(!['sound','scenery','clean'].includes(d.go)&&button.id!=='restore')tickTone();
  if(d.go&&Object.hasOwn(commands,d.go))return commands[d.go]();
  if(d.edit!==undefined)return edit(+d.edit);
  if(d.engine){chooseEngine(d.engine);toggleEngine(false);query.focus()}
